@@ -1,0 +1,1001 @@
+```html
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NDOTO APP — Dream Recorder ya Kiswahili</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            midnight: {
+              950: '#060714',
+              900: '#0c0e24',
+              800: '#141736',
+              700: '#1e224d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #060714;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(139, 92, 246, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(6, 182, 212, 0.13) 0%, transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(109, 40, 217, 0.14) 0%, transparent 50%);
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    /* Subtle animated starfield background */
+    .stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(1.5px 1.5px at 20px 30px, rgba(255,255,255,0.45), transparent),
+        radial-gradient(1px 1px at 90px 140px, rgba(167,139,250,0.55), transparent),
+        radial-gradient(1.5px 1.5px at 180px 80px, rgba(103,232,249,0.45), transparent),
+        radial-gradient(1px 1px at 260px 210px, rgba(255,255,255,0.35), transparent),
+        radial-gradient(1.5px 1.5px at 340px 60px, rgba(255,255,255,0.5), transparent);
+      background-size: 380px 280px;
+      animation: twinkle 8s ease-in-out infinite alternate;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.45; transform: translateY(0px); }
+      100% { opacity: 0.85; transform: translateY(-6px); }
+    }
+
+    /* Glassmorphism panels */
+    .glass {
+      background: rgba(20, 23, 54, 0.62);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(167, 139, 250, 0.16);
+    }
+
+    .glass-strong {
+      background: rgba(14, 17, 42, 0.82);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(167, 139, 250, 0.22);
+    }
+
+    /* Glowing Mic Pulse */
+    .mic-glow {
+      box-shadow:
+        0 0 35px rgba(139, 92, 246, 0.55),
+        0 0 75px rgba(6, 182, 212, 0.25),
+        inset 0 0 20px rgba(255, 255, 255, 0.2);
+    }
+
+    .mic-recording {
+      animation: micPulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes micPulse {
+      0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.7), 0 0 40px rgba(139, 92, 246, 0.7);
+      }
+      50% {
+        transform: scale(1.06);
+        box-shadow: 0 0 0 22px rgba(236, 72, 153, 0), 0 0 65px rgba(6, 182, 212, 0.85);
+      }
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(236, 72, 153, 0), 0 0 40px rgba(139, 92, 246, 0.7);
+      }
+    }
+
+    /* Smooth page fade */
+    .page-view {
+      animation: fadeUp 0.35s ease forwards;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.35); border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-violet-500/40 selection:text-white">
+  <!-- Ambient Stars -->
+  <div class="stars"></div>
+
+  <!-- Toast / Message Box (Never use alert/confirm) -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] sm:max-w-md px-5 py-3 rounded-2xl glass-strong shadow-2xl border border-cyan-400/30 flex items-center gap-3 text-sm font-medium text-white transition-all duration-300">
+    <i id="toast-icon" class="fa-solid fa-sparkles text-cyan-300"></i>
+    <span id="toast-text">Ujumbe</span>
+  </div>
+
+  <!-- Main App Shell -->
+  <div class="relative z-10 max-w-2xl mx-auto min-h-screen flex flex-col px-4 pt-5 pb-28">
+    <!-- Top Header -->
+    <header class="flex items-center justify-between mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-violet-500/30">
+          <i class="fa-solid fa-moon text-white text-lg"></i>
+        </div>
+        <div>
+          <h1 class="font-display font-extrabold text-xl tracking-tight bg-gradient-to-r from-white via-violet-200 to-cyan-200 bg-clip-text text-transparent">
+            NDOTO APP
+          </h1>
+          <p class="text-[11px] text-violet-200/70 font-medium tracking-wide uppercase">
+            Dream Recorder ya Kiswahili
+          </p>
+        </div>
+      </div>
+      <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full glass text-xs text-cyan-200/90">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>AI ya Kiswahili</span>
+      </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- PAGE 1: REKODI (RECORD DREAM)              -->
+    <!-- ========================================== -->
+    <main id="page-rekodi" class="page-view flex-1 flex flex-col gap-5">
+      <div class="glass rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden">
+        <div class="absolute -top-24 -right-24 w-48 h-48 bg-violet-500/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+        <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-violet-500/15 border border-violet-400/25 text-violet-200 text-xs font-medium mb-4">
+          <i class="fa-solid fa-sun text-amber-300"></i>
+          Habari za asubuhi! Uliota nini?
+        </span>
+
+        <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mb-2">
+          Rekodi Ndoto Yako
+        </h2>
+        <p class="text-sm text-slate-300/85 max-w-md mx-auto mb-7 leading-relaxed">
+          Bonyeza kipaza sauti ueleze ndoto yako kwa Kiswahili, au andika moja kwa moja hapa chini. AI itatengeneza picha na kukuchambulia.
+        </p>
+
+        <!-- Glowing Microphone Button -->
+        <div class="flex flex-col items-center justify-center mb-6">
+          <button
+            id="btn-mic"
+            type="button"
+            onclick="toggleRecording()"
+            class="mic-glow w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-violet-600 via-fuchsia-500 to-cyan-500 flex flex-col items-center justify-center text-white transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none focus:ring-4 focus:ring-cyan-400/40"
+            aria-label="Anza kurekodi sauti"
+          >
+            <i id="mic-icon" class="fa-solid fa-microphone text-4xl sm:text-5xl mb-1"></i>
+            <span id="mic-label" class="text-[11px] font-semibold tracking-wider uppercase">Bonyeza</span>
+          </button>
+
+          <p id="mic-status" class="mt-4 text-xs sm:text-sm font-medium text-cyan-200/90 min-h-[20px]">
+            Tayari kusikiliza Kiswahili (sw-TZ)
+          </p>
+        </div>
+
+        <!-- Quick Example Pills -->
+        <div class="flex flex-wrap items-center justify-center gap-2 mb-5">
+          <span class="text-[11px] text-slate-400 mr-1">Mfano:</span>
+          <button type="button" onclick="useSampleDream(0)" class="text-[11px] px-3 py-1.5 rounded-full bg-white/5 hover:bg-violet-500/25 border border-white/10 text-violet-200 transition">
+            "Shule & mvua..."
+          </button>
+          <button type="button" onclick="useSampleDream(1)" class="text-[11px] px-3 py-1.5 rounded-full bg-white/5 hover:bg-cyan-500/25 border border-white/10 text-cyan-200 transition">
+            "Kuruka angani..."
+          </button>
+        </div>
+
+        <!-- Editable Dream Textarea -->
+        <div class="text-left">
+          <label for="dream-input" class="block text-xs font-semibold text-violet-200/90 uppercase tracking-wider mb-2 ml-1">
+            Maelezo ya Ndoto Yako
+          </label>
+          <textarea
+            id="dream-input"
+            rows="4"
+            placeholder="Mfano: Niliota niko shuleni, mvua kubwa inanyesha, nakimbia kutafuta darasa langu lakini milango yote imefungwa..."
+            class="w-full rounded-2xl bg-midnight-950/75 border border-violet-400/25 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/25 text-slate-100 placeholder-slate-500 p-4 text-sm sm:text-base leading-relaxed resize-none outline-none transition"
+          ></textarea>
+        </div>
+
+        <!-- Generate Button -->
+        <button
+          id="btn-generate"
+          type="button"
+          onclick="analyzeAndGenerateDream()"
+          class="mt-5 w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-cyan-500 hover:brightness-110 active:scale-[0.99] text-white font-display font-bold text-base shadow-xl shadow-violet-600/25 flex items-center justify-center gap-3 transition disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>Tafsiri & Tengeneza Picha</span>
+        </button>
+
+        <!-- Loading State Overlay inside Card -->
+        <div id="loading-panel" class="hidden mt-5 p-5 rounded-2xl bg-midnight-950/85 border border-cyan-400/30 flex flex-col items-center gap-3">
+          <div class="w-10 h-10 rounded-full border-3 border-violet-400/30 border-t-cyan-400 animate-spin" style="border-width: 3px;"></div>
+          <p id="loading-step" class="text-sm font-medium text-cyan-200">
+            AI inasoma na kuchambua ndoto yako...
+          </p>
+          <p class="text-xs text-slate-400">
+            Subiri kidogo, tunachora picha ya ndoto yako
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- PAGE 2: NDOTO YAKO (RESULT & ARTWORK)      -->
+    <!-- ========================================== -->
+    <section id="page-matokeo" class="page-view hidden flex-1 flex flex-col gap-5">
+      <div id="result-empty" class="glass rounded-3xl p-10 text-center hidden">
+        <i class="fa-solid fa-cloud-moon text-5xl text-violet-300/60 mb-4"></i>
+        <h3 class="font-display font-bold text-xl text-white mb-2">Bado hujatengeneza ndoto</h3>
+        <p class="text-sm text-slate-300/80 mb-5">Nenda kwenye ukurasa wa Rekodi ueleze ndoto yako ili AI ikutengenezee picha na tafsiri.</p>
+        <button type="button" onclick="switchPage('rekodi')" class="px-5 py-3 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition">
+          Rekodi Ndoto Sasa
+        </button>
+      </div>
+
+      <div id="result-content" class="glass rounded-3xl overflow-hidden shadow-2xl">
+        <!-- Artwork Container -->
+        <div class="relative w-full aspect-square sm:aspect-[16/10] bg-midnight-950 overflow-hidden">
+          <img
+            id="res-image"
+            src=""
+            alt="Picha ya Ndoto"
+            class="w-full h-full object-cover"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-[#0c0e24] via-transparent to-black/25"></div>
+
+          <!-- Mood Badge on Image -->
+          <div class="absolute top-4 left-4 flex items-center gap-2">
+            <span id="res-mood" class="px-3.5 py-1.5 rounded-full glass-strong text-xs font-semibold text-cyan-200 border border-cyan-400/35 flex items-center gap-1.5">
+              <i class="fa-solid fa-sparkles"></i>
+              <span>Amani</span>
+            </span>
+          </div>
+
+          <div class="absolute top-4 right-4">
+            <span id="res-date" class="px-3 py-1.5 rounded-full glass-strong text-[11px] font-medium text-slate-200">
+              Leo
+            </span>
+          </div>
+
+          <!-- Dream Title Overlay -->
+          <div class="absolute bottom-4 left-5 right-5">
+            <h2 id="res-title" class="font-display font-extrabold text-2xl sm:text-3xl text-white drop-shadow-lg leading-tight">
+              Kichwa cha Ndoto
+            </h2>
+          </div>
+        </div>
+
+        <!-- Details Body -->
+        <div class="p-5 sm:p-6 flex flex-col gap-5">
+          <!-- Tags -->
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-violet-300/80 mb-2">
+              Alama Kuu za Ndoto
+            </p>
+            <div id="res-tags" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- AI Analysis Card -->
+          <div class="rounded-2xl bg-gradient-to-br from-violet-950/70 to-cyan-950/40 border border-violet-400/25 p-4 sm:p-5">
+            <div class="flex items-center gap-2 mb-2 text-cyan-300 font-display font-bold text-sm">
+              <i class="fa-solid fa-brain"></i>
+              <span>Uchambuzi wa AI</span>
+            </div>
+            <p id="res-analysis" class="text-sm sm:text-base text-slate-200 leading-relaxed"></p>
+          </div>
+
+          <!-- Original/Cleaned Swahili Text -->
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              Maelezo ya Ndoto
+            </p>
+            <p id="res-text" class="text-sm text-slate-300/95 leading-relaxed italic bg-midnight-950/50 rounded-2xl p-4 border border-white/5"></p>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <button
+              id="btn-save-diary"
+              type="button"
+              onclick="saveCurrentDreamToDiary()"
+              class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:brightness-110 active:scale-[0.98] text-midnight-950 font-display font-bold text-sm shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2 transition"
+            >
+              <i class="fa-solid fa-bookmark"></i>
+              <span>Hifadhi Kwenye Diary</span>
+            </button>
+            <button
+              type="button"
+              onclick="switchPage('rekodi')"
+              class="w-full py-3.5 px-5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
+            >
+              <i class="fa-solid fa-plus"></i>
+              <span>Rekodi Nyingine</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- PAGE 3: DIARY & UCHAMBUZI WA MWEZI         -->
+    <!-- ========================================== -->
+    <section id="page-diary" class="page-view hidden flex-1 flex flex-col gap-5">
+      <!-- Dynamic Monthly Analysis Card -->
+      <div class="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-violet-900/55 via-midnight-800/80 to-cyan-900/45 border border-violet-400/30 shadow-xl relative overflow-hidden">
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/30 flex items-center justify-center text-cyan-300">
+              <i class="fa-solid fa-chart-pie"></i>
+            </div>
+            <div>
+              <h2 class="font-display font-bold text-lg text-white leading-tight">Uchambuzi wa Mwezi</h2>
+              <p class="text-[11px] text-cyan-200/80">Takwimu za ndoto zako zote</p>
+            </div>
+          </div>
+          <span id="stat-total-badge" class="px-3 py-1 rounded-full bg-violet-500/25 border border-violet-400/30 text-violet-100 text-xs font-bold">
+            0 Ndoto
+          </span>
+        </div>
+
+        <p id="stat-summary-text" class="text-sm sm:text-base text-slate-100 font-medium leading-relaxed mb-4">
+          Inapakia uchambuzi wako...
+        </p>
+
+        <!-- Top Symbol Bars -->
+        <div id="stat-symbols" class="flex flex-wrap gap-2 mb-3"></div>
+
+        <div class="pt-3 border-t border-white/10 flex items-start gap-2 text-xs text-violet-200/90">
+          <i class="fa-solid fa-lightbulb text-amber-300 mt-0.5"></i>
+          <span id="stat-insight"></span>
+        </div>
+      </div>
+
+      <!-- Saved Dreams Header -->
+      <div class="flex items-center justify-between px-1">
+        <h3 class="font-display font-bold text-lg text-white">Diary Yako ya Ndoto</h3>
+        <span class="text-xs text-slate-400">Bonyeza kuona picha</span>
+      </div>
+
+      <!-- Saved Dreams Grid -->
+      <div id="diary-list" class="grid grid-cols-1 gap-4"></div>
+    </section>
+  </div>
+
+  <!-- Bottom Mobile-App Navigation Bar -->
+  <nav class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-md glass-strong rounded-3xl p-2 shadow-2xl shadow-black/60 border border-violet-400/25">
+    <div class="grid grid-cols-3 gap-1">
+      <button
+        id="nav-rekodi"
+        type="button"
+        onclick="switchPage('rekodi')"
+        class="nav-btn flex flex-col items-center justify-center py-2.5 px-2 rounded-2xl text-xs font-semibold transition"
+      >
+        <i class="fa-solid fa-microphone-lines text-lg mb-1"></i>
+        <span>Rekodi</span>
+      </button>
+
+      <button
+        id="nav-matokeo"
+        type="button"
+        onclick="switchPage('matokeo')"
+        class="nav-btn flex flex-col items-center justify-center py-2.5 px-2 rounded-2xl text-xs font-semibold transition"
+      >
+        <i class="fa-solid fa-image text-lg mb-1"></i>
+        <span>Ndoto Yako</span>
+      </button>
+
+      <button
+        id="nav-diary"
+        type="button"
+        onclick="switchPage('diary')"
+        class="nav-btn flex flex-col items-center justify-center py-2.5 px-2 rounded-2xl text-xs font-semibold transition"
+      >
+        <i class="fa-solid fa-book-open text-lg mb-1"></i>
+        <span>Diary</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION & STATE
+    // =========================================================================
+    const STORAGE_KEY = 'ndoto_app_diary_v1';
+    const apiKey = ""; // Leave empty; Canvas automatically injects it at runtime
+
+    const SAMPLE_DREAMS = [
+      "Niliota niko shuleni, mvua kubwa inanyesha, nakimbia kutafuta darasa langu lakini milango yote imefungwa na daftari zangu zimelowa maji.",
+      "Niliota naruka juu ya bahari ya Dar es Salaam wakati wa machweo, upepo ulikuwa baridi na mji wote uling'aa kama nyota."
+    ];
+
+    // Pre-seeded SVG dreamy artworks so Diary looks rich & works offline immediately
+    function createDreamSvgDataUrl(title, color1, color2, color3) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+          <defs>
+            <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${color1}"/>
+              <stop offset="55%" stop-color="${color2}"/>
+              <stop offset="100%" stop-color="${color3}"/>
+            </linearGradient>
+            <radialGradient id="moon" cx="72%" cy="28%" r="25%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+              <stop offset="40%" stop-color="#67e8f9" stop-opacity="0.5"/>
+              <stop offset="100%" stop-color="#67e8f9" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="800" height="500" fill="url(#bg)"/>
+          <circle cx="580" cy="140" r="130" fill="url(#moon)"/>
+          <circle cx="580" cy="140" r="42" fill="#f8fafc" opacity="0.9"/>
+          <path d="M0 360 Q180 280 380 340 T800 320 L800 500 L0 500 Z" fill="#090b1f" opacity="0.65"/>
+          <path d="M0 410 Q250 350 480 400 T800 385 L800 500 L0 500 Z" fill="#050612" opacity="0.9"/>
+          <circle cx="140" cy="95" r="2.5" fill="#fff" opacity="0.8"/>
+          <circle cx="240" cy="160" r="2" fill="#c4b5fd" opacity="0.9"/>
+          <circle cx="330" cy="80" r="3" fill="#fff" opacity="0.7"/>
+          <circle cx="450" cy="210" r="2" fill="#67e8f9" opacity="0.8"/>
+          <circle cx="710" cy="250" r="2.5" fill="#fff" opacity="0.6"/>
+          <text x="48" y="458" fill="#e2e8f0" font-family="sans-serif" font-size="18" font-weight="600" opacity="0.6">${title}</text>
+        </svg>
+      `;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.trim());
+    }
+
+    const DEFAULT_DREAMS = [
+      {
+        id: 'seed-1',
+        title: 'Mvua Kwenye Korido za Shule',
+        text: 'Niliota niko shuleni zamani, mvua kubwa inanyesha na nakimbia kutafuta chumba cha mtihani huku maji yakijaa uwanjani.',
+        tags: ['Shule', 'Mvua', 'Maji', 'Kukimbia'],
+        mood: 'Wasiwasi',
+        analysis: 'Ndoto hii mara nyingi huonyesha kuwa unawaza sana kuhusu malengo, mitihani, au majukumu mapya yanayokukabili. Maji na mvua huashiria hisia nzito zinazohitaji utulivu na mpangilio mzuri.',
+        date: '28 Des 2026',
+        image: createDreamSvgDataUrl('NDOTO • SHULE & MVUA', '#1e1b4b', '#312e81', '#0e7490')
+      },
+      {
+        id: 'seed-2',
+        title: 'Kuruka Juu ya Bahari ya Usiku',
+        text: 'Nilijiona nikiruka angani juu ya maji ya bahari yanayong’aa kama vioo. Hakukuwa na hofu yoyote, nilisikia amani kubwa moyoni.',
+        tags: ['Bahari', 'Maji', 'Kuruka', 'Amani'],
+        mood: 'Amani',
+        analysis: 'Kuruka bila hofu ni ishara ya uhuru wa mawazo, kujiamini, na hamu ya kuvuka mipaka ya kawaida maishani. Unaingia kwenye kipindi cha ubunifu mwingi.',
+        date: '24 Des 2026',
+        image: createDreamSvgDataUrl('NDOTO • BAHARI & KURUKA', '#0f172a', '#4c1d95', '#0284c7')
+      }
+    ];
+
+    let savedDreams = [];
+    let currentDream = null;
+    let recognition = null;
+    let isRecording = false;
+    let toastTimer = null;
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadDreamsFromStorage();
+      setupSpeechRecognition();
+      switchPage('rekodi');
+      renderDiary();
+    });
+
+    function loadDreamsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          savedDreams = JSON.parse(raw);
+        } else {
+          savedDreams = [...DEFAULT_DREAMS];
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(savedDreams));
+        }
+      } catch (e) {
+        savedDreams = [...DEFAULT_DREAMS];
+      }
+    }
+
+    function persistDreams() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedDreams));
+      } catch (e) {
+        showToast('Hifadhi imejaa kwenye kivinjari hiki.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // UI HELPERS (NAVIGATION & TOAST)
+    // =========================================================================
+    function switchPage(pageName) {
+      const pages = ['rekodi', 'matokeo', 'diary'];
+      pages.forEach(p => {
+        const el = document.getElementById(`page-${p}`);
+        const nav = document.getElementById(`nav-${p}`);
+        if (p === pageName) {
+          el.classList.remove('hidden');
+          nav.classList.add('bg-gradient-to-r', 'from-violet-600/80', 'to-cyan-500/80', 'text-white', 'shadow-lg');
+          nav.classList.remove('text-slate-400', 'hover:text-white');
+        } else {
+          el.classList.add('hidden');
+          nav.classList.remove('bg-gradient-to-r', 'from-violet-600/80', 'to-cyan-500/80', 'text-white', 'shadow-lg');
+          nav.classList.add('text-slate-400', 'hover:text-white');
+        }
+      });
+
+      if (pageName === 'matokeo') {
+        renderResultView();
+      } else if (pageName === 'diary') {
+        renderDiary();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      const text = document.getElementById('toast-text');
+      const icon = document.getElementById('toast-icon');
+
+      text.textContent = message;
+      icon.className = type === 'error'
+        ? 'fa-solid fa-circle-exclamation text-rose-400'
+        : type === 'success'
+        ? 'fa-solid fa-circle-check text-emerald-400'
+        : 'fa-solid fa-sparkles text-cyan-300';
+
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    function useSampleDream(index) {
+      document.getElementById('dream-input').value = SAMPLE_DREAMS[index];
+      showToast('Mfano wa ndoto umejazwa. Sasa bonyeza Tafsiri!', 'info');
+    }
+
+    // =========================================================================
+    // WEB SPEECH API (SWAHILI VOICE RECORDING: sw-TZ)
+    // =========================================================================
+    function setupSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const statusEl = document.getElementById('mic-status');
+
+      if (!SpeechRecognition) {
+        statusEl.textContent = 'Kivinjari chako hakina utambuzi wa sauti. Tafadhali andika ndoto yako hapa chini.';
+        return;
+      }
+
+      try {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'sw-TZ';
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognition.onstart = () => {
+          isRecording = true;
+          document.getElementById('btn-mic').classList.add('mic-recording');
+          document.getElementById('mic-icon').className = 'fa-solid fa-stop text-3xl sm:text-4xl mb-1';
+          document.getElementById('mic-label').textContent = 'Simamisha';
+          statusEl.textContent = 'Inasikiliza kwa Kiswahili... Ongea sasa';
+        };
+
+        recognition.onresult = (event) => {
+          let finalTranscript = '';
+          let interimTranscript = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+              finalTranscript += transcript + ' ';
+            } else {
+              interimTranscript += transcript;
+            }
+          }
+          const textarea = document.getElementById('dream-input');
+          if (finalTranscript) {
+            textarea.value = (textarea.value + ' ' + finalTranscript).trim();
+          }
+          if (interimTranscript) {
+            statusEl.textContent = `"${interimTranscript}"`;
+          }
+        };
+
+        recognition.onerror = (event) => {
+          stopRecordingUI();
+          if (event.error === 'not-allowed') {
+            statusEl.textContent = 'Ruhusa ya kipaza sauti imekataliwa. Andika ndoto yako hapa chini.';
+          } else {
+            statusEl.textContent = 'Sauti haikusikika vizuri. Unaweza kujaribu tena au kuandika.';
+          }
+        };
+
+        recognition.onend = () => {
+          stopRecordingUI();
+        };
+      } catch (e) {
+        statusEl.textContent = 'Tumia kisanduku cha maandishi kuandika ndoto yako.';
+      }
+    }
+
+    function toggleRecording() {
+      if (!recognition) {
+        showToast('Kivinjari hakiruhusu kurekodi sauti. Andika ndoto yako kwenye kisanduku.', 'error');
+        document.getElementById('dream-input').focus();
+        return;
+      }
+      if (isRecording) {
+        recognition.stop();
+      } else {
+        try {
+          recognition.start();
+        } catch (e) {
+          stopRecordingUI();
+        }
+      }
+    }
+
+    function stopRecordingUI() {
+      isRecording = false;
+      document.getElementById('btn-mic').classList.remove('mic-recording');
+      document.getElementById('mic-icon').className = 'fa-solid fa-microphone text-4xl sm:text-5xl mb-1';
+      document.getElementById('mic-label').textContent = 'Bonyeza';
+      document.getElementById('mic-status').textContent = 'Tayari kusikiliza Kiswahili (sw-TZ)';
+    }
+
+    // =========================================================================
+    // GEMINI API CALLS (TEXT ANALYSIS + IMAGE GENERATION)
+    // =========================================================================
+    async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
+      for (let i = 0; i < retries; i++) {
+        try {
+          const res = await fetch(url, options);
+          if (res.ok) return res;
+        } catch (e) {
+          // retry silently
+        }
+        await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+      }
+      throw new Error('Network error');
+    }
+
+    async function analyzeAndGenerateDream() {
+      const inputEl = document.getElementById('dream-input');
+      const rawDream = inputEl.value.trim();
+
+      if (!rawDream || rawDream.length < 5) {
+        showToast('Tafadhali rekodi au andika maelezo ya ndoto yako kwanza.', 'error');
+        inputEl.focus();
+        return;
+      }
+
+      if (isRecording && recognition) recognition.stop();
+
+      const btn = document.getElementById('btn-generate');
+      const loadingPanel = document.getElementById('loading-panel');
+      const loadingStep = document.getElementById('loading-step');
+
+      btn.disabled = true;
+      loadingPanel.classList.remove('hidden');
+      loadingStep.textContent = 'AI inachambua maana na alama za ndoto yako...';
+
+      try {
+        // 1. Structured Swahili Dream Analysis via gemini-3-flash-preview
+        const analysisData = await callGeminiAnalysis(rawDream);
+
+        // 2. Dream Artwork Generation via gemini-3.1-flash-lite-image
+        loadingStep.textContent = 'Inachora picha ya ndoto yako...';
+        let imageUrl = await callGeminiImage(analysisData.imagePrompt || rawDream);
+
+        if (!imageUrl) {
+          imageUrl = createDreamSvgDataUrl(`NDOTO • ${(analysisData.title || '').toUpperCase().slice(0, 22)}`, '#1e1b4b', '#581c87', '#0891b2');
+        }
+
+        const today = new Date();
+        const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ago', 'Sep', 'Okt', 'Nov', 'Des'];
+        const formattedDate = `${today.getDate()} ${months[today.getMonth()]} ${today.getFullYear()}`;
+
+        currentDream = {
+          id: 'ndoto-' + Date.now(),
+          title: analysisData.title || 'Ndoto ya Ajabu',
+          text: analysisData.cleanedText || rawDream,
+          tags: Array.isArray(analysisData.tags) && analysisData.tags.length ? analysisData.tags : ['Ndoto', 'Usiku'],
+          mood: analysisData.mood || 'Tafakari',
+          analysis: analysisData.analysis || 'Ndoto hii inaakisi mawazo yako ya ndani na ubunifu wako.',
+          date: formattedDate,
+          image: imageUrl,
+          isSaved: false
+        };
+
+        showToast('Ndoto yako imetafsiriwa na picha iko tayari!', 'success');
+        switchPage('matokeo');
+      } catch (err) {
+        // Graceful fallback if API fails in offline preview
+        currentDream = createLocalFallbackAnalysis(rawDream);
+        showToast('Imetumia uchambuzi wa ndani (AI haikupatikana kwa sasa).', 'info');
+        switchPage('matokeo');
+      } finally {
+        btn.disabled = false;
+        loadingPanel.classList.add('hidden');
+      }
+    }
+
+    async function callGeminiAnalysis(dreamText) {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const prompt = `Wewe ni mchambuzi wa ndoto wa Kiswahili mwenye hekima. Changanua ndoto hii ya mtumiaji: "${dreamText}".
+Jibu kwa Kiswahili fasaha na kipekee.`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              title: { type: "STRING", description: "Kichwa kifupi cha kuvutia cha ndoto kwa Kiswahili" },
+              cleanedText: { type: "STRING", description: "Maelezo ya ndoto yaliyowekwa sawa kwa Kiswahili" },
+              tags: { type: "ARRAY", items: { type: "STRING" }, description: "Maneno makuu 3 hadi 5 kama Shule, Maji, Mvua, Kukimbia" },
+              mood: { type: "STRING", description: "Hisia kuu kwa neno moja kama Amani, Wasiwasi, Matukio, Furaha, Mshangao" },
+              analysis: { type: "STRING", description: "Uchambuzi mfupi wa Kiswahili wa sentensi 2-3 kuhusu maana ya ndoto" },
+              imagePrompt: { type: "STRING", description: "Detailed English prompt for generating a dreamy, surreal, cinematic digital painting of this dream with glowing indigo, violet, and cyan lighting, no text" }
+            },
+            required: ["title", "cleanedText", "tags", "mood", "analysis", "imagePrompt"]
+          }
+        }
+      };
+
+      const response = await fetchWithRetry(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const result = await response.json();
+      const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!jsonText) throw new Error('No analysis text');
+      return JSON.parse(jsonText);
+    }
+
+    async function callGeminiImage(imagePrompt) {
+      try {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent?key=${apiKey}`;
+        const payload = {
+          contents: [{
+            parts: [{ text: `${imagePrompt}. Dreamy surrealist digital art, atmospheric midnight indigo violet and cyan glowing colors, ethereal light, high detail, no text.` }]
+          }],
+          generationConfig: {
+            responseModalities: ['TEXT', 'IMAGE']
+          }
+        };
+
+        const response = await fetchWithRetry(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        const base64Data = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+        if (!base64Data) return null;
+        return `data:image/png;base64,${base64Data}`;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function createLocalFallbackAnalysis(rawDream) {
+      const lower = rawDream.toLowerCase();
+      const keywords = [
+        ['shule', 'Shule'], ['mvua', 'Mvua'], ['maji', 'Maji'], ['bahari', 'Bahari'],
+        ['kimbia', 'Kukimbia'], ['ruka', 'Kuruka'], ['mtihani', 'Mtihani'], ['nyumba', 'Nyumba'],
+        ['gari', 'Gari'], ['moto', 'Moto'], ['rafiki', 'Rafiki'], ['mama', 'Familia']
+      ];
+      const tags = keywords.filter(([k]) => lower.includes(k)).map(([, label]) => label);
+      if (!tags.length) tags.push('Ndoto', 'Usiku', 'Safari');
+
+      const mood = lower.includes('kimbia') || lower.includes('hofu') || lower.includes('mtihani') ? 'Wasiwasi' : 'Amani';
+      const today = new Date();
+      const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ago', 'Sep', 'Okt', 'Nov', 'Des'];
+
+      return {
+        id: 'ndoto-' + Date.now(),
+        title: `Ndoto ya ${tags[0]}`,
+        text: rawDream,
+        tags,
+        mood,
+        analysis: `Ndoto hii inahusisha ${tags.join(', ')}. Inaonekana akili yako inachakata hisia na matukio ya hivi karibuni kwa kina. Chukua muda wa kupumzika na kutafakari malengo yako.`,
+        date: `${today.getDate()} ${months[today.getMonth()]} ${today.getFullYear()}`,
+        image: createDreamSvgDataUrl(`NDOTO • ${tags[0].toUpperCase()}`, '#1e1b4b', '#4c1d95', '#0e7490'),
+        isSaved: false
+      };
+    }
+
+    // =========================================================================
+    // PAGE 2: RENDER RESULT & SAVE TO DIARY
+    // =========================================================================
+    function renderResultView() {
+      const emptyEl = document.getElementById('result-empty');
+      const contentEl = document.getElementById('result-content');
+
+      if (!currentDream) {
+        emptyEl.classList.remove('hidden');
+        contentEl.classList.add('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      contentEl.classList.remove('hidden');
+
+      document.getElementById('res-image').src = currentDream.image;
+      document.getElementById('res-title').textContent = currentDream.title;
+      document.getElementById('res-mood').innerHTML = `<i class="fa-solid fa-sparkles"></i> <span>${currentDream.mood}</span>`;
+      document.getElementById('res-date').textContent = currentDream.date;
+      document.getElementById('res-analysis').textContent = currentDream.analysis;
+      document.getElementById('res-text').textContent = `"${currentDream.text}"`;
+
+      const tagsEl = document.getElementById('res-tags');
+      tagsEl.innerHTML = currentDream.tags.map(tag => `
+        <span class="px-3 py-1 rounded-full bg-violet-500/20 border border-violet-400/30 text-violet-100 text-xs font-medium">
+          #${tag}
+        </span>
+      `).join('');
+
+      const saveBtn = document.getElementById('btn-save-diary');
+      const alreadySaved = savedDreams.some(d => d.id === currentDream.id);
+      if (alreadySaved) {
+        saveBtn.innerHTML = `<i class="fa-solid fa-check"></i> <span>Imehifadhiwa</span>`;
+        saveBtn.classList.add('opacity-75');
+      } else {
+        saveBtn.innerHTML = `<i class="fa-solid fa-bookmark"></i> <span>Hifadhi Kwenye Diary</span>`;
+        saveBtn.classList.remove('opacity-75');
+      }
+    }
+
+    function saveCurrentDreamToDiary() {
+      if (!currentDream) return;
+      const alreadySaved = savedDreams.some(d => d.id === currentDream.id);
+      if (alreadySaved) {
+        showToast('Ndoto hii tayari ipo kwenye Diary yako.', 'info');
+        switchPage('diary');
+        return;
+      }
+
+      savedDreams.unshift({ ...currentDream, isSaved: true });
+      persistDreams();
+      renderResultView();
+      showToast('Imefanikiwa! Ndoto imehifadhiwa kwenye Diary.', 'success');
+      setTimeout(() => switchPage('diary'), 600);
+    }
+
+    // =========================================================================
+    // PAGE 3: DIARY & DYNAMIC MONTHLY ANALYSIS
+    // =========================================================================
+    function renderDiary() {
+      const total = savedDreams.length;
+      document.getElementById('stat-total-badge').textContent = `${total} ${total === 1 ? 'Ndoto' : 'Ndoto'}`;
+
+      // Count tags across all saved dreams
+      const counts = {};
+      savedDreams.forEach(d => {
+        (d.tags || []).forEach(t => {
+          const clean = t.trim();
+          counts[clean] = (counts[clean] || 0) + 1;
+        });
+      });
+
+      const sortedTags = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      const topTags = sortedTags.slice(0, 4);
+
+      const summaryEl = document.getElementById('stat-summary-text');
+      const symbolsEl = document.getElementById('stat-symbols');
+      const insightEl = document.getElementById('stat-insight');
+
+      if (total === 0) {
+        summaryEl.textContent = 'Bado huna ndoto zilizohifadhiwa. Rekodi ndoto yako ya kwanza uanze kuona takwimu za mwezi.';
+        symbolsEl.innerHTML = '';
+        insightEl.textContent = 'Ukiwa na ndoto nyingi zaidi, AI itagundua mifumo ya mawazo yako.';
+      } else {
+        const phrase = topTags.slice(0, 2).map(([name, c]) => `${name.toLowerCase()} mara ${c}`).join(', ');
+        summaryEl.textContent = phrase
+          ? `Umeota ${phrase} kwenye diary yako ya hivi karibuni.`
+          : `Umerekodi jumla ya ndoto ${total} mwezi huu.`;
+
+        symbolsEl.innerHTML = topTags.map(([name, c]) => `
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-midnight-950/65 border border-cyan-400/25 text-xs text-cyan-100">
+            <span class="font-semibold">${name}</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-cyan-500/25 text-cyan-200 font-bold text-[10px]">${c}x</span>
+          </span>
+        `).join('');
+
+        const topWord = topTags[0] ? topTags[0][0].toLowerCase() : '';
+        if (topWord === 'shule' || topWord === 'mtihani') {
+          insightEl.textContent = 'Ushauri: Inaonekana unawaza sana kuhusu malengo au mitihani. Panga ratiba yako na upumzike vizuri.';
+        } else if (topWord === 'maji' || topWord === 'mvua' || topWord === 'bahari') {
+          insightEl.textContent = 'Ushauri: Maji yanaashiria hisia nzito na mabadiliko. Kuandika ndoto zako kunakusaidia kupata utulivu.';
+        } else {
+          insightEl.textContent = 'Ushauri: Endelea kurekodi ndoto kila asubuhi ili kugundua alama zinazojirudia kwenye akili yako.';
+        }
+      }
+
+      // Render Dream Cards
+      const listEl = document.getElementById('diary-list');
+      if (total === 0) {
+        listEl.innerHTML = `<div class="glass rounded-2xl p-8 text-center text-sm text-slate-400">Diary yako haina kitu kwa sasa.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = savedDreams.map(dream => `
+        <div class="glass rounded-2xl p-3 sm:p-4 flex gap-3.5 items-center hover:border-violet-400/40 transition group">
+          <img
+            src="${dream.image}"
+            alt="${dream.title}"
+            onclick="openDreamFromDiary('${dream.id}')"
+            class="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover flex-shrink-0 cursor-pointer border border-white/10"
+          />
+          <div class="flex-1 min-w-0 cursor-pointer" onclick="openDreamFromDiary('${dream.id}')">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] text-cyan-300 font-medium">${dream.date}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/20">${dream.mood}</span>
+            </div>
+            <h4 class="font-display font-bold text-sm sm:text-base text-white truncate group-hover:text-cyan-200 transition">
+              ${dream.title}
+            </h4>
+            <p class="text-xs text-slate-300/80 line-clamp-2 mt-0.5">
+              ${dream.text}
+            </p>
+            <div class="flex flex-wrap gap-1 mt-2">
+              ${(dream.tags || []).slice(0, 3).map(t => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-slate-300">#${t}</span>`).join('')}
+            </div>
+          </div>
+          <button
+            type="button"
+            onclick="deleteDream('${dream.id}')"
+            class="p-2.5 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition flex-shrink-0"
+            aria-label="Futa ndoto"
+          >
+            <i class="fa-solid fa-trash-can text-sm"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function openDreamFromDiary(id) {
+      const found = savedDreams.find(d => d.id === id);
+      if (found) {
+        currentDream = found;
+        switchPage('matokeo');
+      }
+    }
+
+    function deleteDream(id) {
+      savedDreams = savedDreams.filter(d => d.id !== id);
+      persistDreams();
+      if (currentDream && currentDream.id === id) {
+        currentDream = null;
+      }
+      renderDiary();
+      showToast('Ndoto imefutwa kwenye Diary.', 'info');
+    }
+  </script>
+</body>
+</html>
+```
